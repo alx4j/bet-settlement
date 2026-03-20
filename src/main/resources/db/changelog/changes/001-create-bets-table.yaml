@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-bets-table
+      author: codex
+      changes:
+        - createTable:
+            tableName: bets
+            columns:
+              - column:
+                  name: bet_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_bets
+              - column:
+                  name: user_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_market_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_winner_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bet_amount
+                  type: decimal(19,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: state
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_bets_event_state
+            tableName: bets
+            columns:
+              - column:
+                  name: event_id
+              - column:
+                  name: state

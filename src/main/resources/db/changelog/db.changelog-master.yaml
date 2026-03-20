@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-bets-table.yaml
+  - include:
+      file: db/changelog/changes/002-seed-bets.yaml
