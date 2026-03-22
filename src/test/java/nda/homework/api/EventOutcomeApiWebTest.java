@@ -2,8 +2,10 @@ package nda.homework.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import nda.homework.outcome.EventOutcome;
-import nda.homework.outcome.EventOutcomePublishException;
-import nda.homework.outcome.EventOutcomeSubmissionService;
+import nda.homework.outcome.kafka.EventOutcomePublishException;
+import nda.homework.outcome.submission.EventOutcomeSubmission;
+import nda.homework.outcome.submission.EventOutcomeSubmissionStatus;
+import nda.homework.outcome.submission.EventOutcomeSubmissionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -23,10 +25,13 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 @WebMvcTest(EventOutcomeApi.class)
 @Import(EventOutcomeRequestMapperImpl.class)
@@ -46,13 +51,17 @@ class EventOutcomeApiWebTest {
         @DisplayName("accepts a valid payload and delegates the canonical event outcome")
         void submitOutcomeAcceptsValidRequest() throws Exception {
             SubmitEventOutcomeRequest request = new SubmitEventOutcomeRequest("event-1", "Derby", "winner-9");
+            when(eventOutcomeSubmissionService.publish(any(EventOutcome.class)))
+                    .thenReturn(new EventOutcomeSubmission("submission-1", "event-1", EventOutcomeSubmissionStatus.PENDING));
 
             mockMvc.perform(post("/api/event-outcomes")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(request)))
                     .andExpect(status().isAccepted())
-                    .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                    .andExpect(jsonPath("$.eventId").value("event-1"));
+                    .andExpect(jsonPath("$.status").value("PENDING"))
+                    .andExpect(jsonPath("$.eventId").value("event-1"))
+                    .andExpect(jsonPath("$.submissionId").value("submission-1"))
+                    .andExpect(header().string("Location", "http://localhost/api/event-outcomes/submission-1"));
 
             ArgumentCaptor<EventOutcome> eventOutcomeCaptor = ArgumentCaptor.forClass(EventOutcome.class);
             verify(eventOutcomeSubmissionService).publish(eventOutcomeCaptor.capture());
@@ -124,6 +133,33 @@ class EventOutcomeApiWebTest {
                             .content(objectMapper.writeValueAsString(request)))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.code").value("internal_error"));
+        }
+    }
+
+    @Nested
+    class SubmissionStatus {
+        @Test
+        @DisplayName("returns status for an existing submission")
+        void returnsStatusForExistingSubmission() throws Exception {
+            when(eventOutcomeSubmissionService.getSubmission("submission-1"))
+                    .thenReturn(new EventOutcomeSubmission("submission-1", "event-1", EventOutcomeSubmissionStatus.PROCESSED));
+
+            mockMvc.perform(get("/api/event-outcomes/submission-1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("PROCESSED"))
+                    .andExpect(jsonPath("$.eventId").value("event-1"))
+                    .andExpect(jsonPath("$.submissionId").value("submission-1"));
+        }
+
+        @Test
+        @DisplayName("returns not found for an unknown submission")
+        void returnsNotFoundForUnknownSubmission() throws Exception {
+            when(eventOutcomeSubmissionService.getSubmission("missing"))
+                    .thenThrow(new nda.homework.outcome.submission.EventOutcomeSubmissionNotFoundException("missing"));
+
+            mockMvc.perform(get("/api/event-outcomes/missing"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("submission_not_found"));
         }
     }
 

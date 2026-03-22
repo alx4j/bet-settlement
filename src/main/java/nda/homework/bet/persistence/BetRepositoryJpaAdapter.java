@@ -1,4 +1,4 @@
-package nda.homework.jpa;
+package nda.homework.bet.persistence;
 
 import nda.homework.bet.Bet;
 import nda.homework.bet.BetRepository;

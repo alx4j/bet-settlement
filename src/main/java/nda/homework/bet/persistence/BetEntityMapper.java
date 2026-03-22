@@ -1,4 +1,4 @@
-package nda.homework.jpa;
+package nda.homework.bet.persistence;
 
 import nda.homework.bet.Bet;
 import org.mapstruct.Mapper;
@@ -13,10 +13,10 @@ public interface BetEntityMapper {
     /**
      * Converts one persisted bet entity into the domain projection used by services.
      */
-    Bet toDomain(BetJpaEntity entity);
+    Bet toDomain(BetEntity entity);
 
     /**
      * Converts one domain bet into its persistence representation.
      */
-    BetJpaEntity toEntity(Bet bet);
+    BetEntity toEntity(Bet bet);
 }

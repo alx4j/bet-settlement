@@ -1,8 +1,10 @@
-package nda.homework.outcome;
+package nda.homework.outcome.kafka;
 
 import nda.homework.bet.Bet;
 import nda.homework.bet.BetRepository;
 import nda.homework.bet.BetState;
+import nda.homework.outcome.EventOutcome;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +19,7 @@ import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +52,7 @@ class KafkaEventOutcomeConsumerIntegrationTest {
     @Test
     @DisplayName("consuming an event outcome settles the matching unsettled bets")
     void consumingAnOutcomeSettlesMatchingBets() {
-        kafkaTemplate.send("event-outcomes", "event-1", new EventOutcome("event-1", "Derby", "winner-9")).join();
+        sendOutcome("submission-1", new EventOutcome("event-1", "Derby", "winner-9"));
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
@@ -66,8 +69,8 @@ class KafkaEventOutcomeConsumerIntegrationTest {
     void consumingDuplicateOutcomeDoesNotRepublishSettledBets() {
         EventOutcome duplicateOutcome = new EventOutcome("event-1", "Derby", "winner-9");
 
-        kafkaTemplate.send("event-outcomes", "event-1", duplicateOutcome).join();
-        kafkaTemplate.send("event-outcomes", "event-1", duplicateOutcome).join();
+        sendOutcome("submission-1", duplicateOutcome);
+        sendOutcome("submission-2", duplicateOutcome);
 
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
@@ -76,5 +79,12 @@ class KafkaEventOutcomeConsumerIntegrationTest {
                     assertThat(betRepository.findById("bet-2")).get().extracting(Bet::state).isEqualTo(BetState.SETTLED);
                     assertThat(betRepository.findById("bet-4")).get().extracting(Bet::state).isEqualTo(BetState.SETTLED);
                 });
+    }
+
+    private void sendOutcome(String submissionId, EventOutcome eventOutcome) {
+        ProducerRecord<String, EventOutcome> record =
+                new ProducerRecord<>("event-outcomes", eventOutcome.eventId(), eventOutcome);
+        record.headers().add(EventOutcomeProducer.SUBMISSION_ID_HEADER, submissionId.getBytes(StandardCharsets.UTF_8));
+        kafkaTemplate.send(record).join();
     }
 }

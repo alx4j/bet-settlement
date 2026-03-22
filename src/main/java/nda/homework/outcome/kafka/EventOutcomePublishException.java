@@ -1,4 +1,4 @@
-package nda.homework.outcome;
+package nda.homework.outcome.kafka;
 
 /**
  * Raised when an accepted outcome cannot be published to Kafka.

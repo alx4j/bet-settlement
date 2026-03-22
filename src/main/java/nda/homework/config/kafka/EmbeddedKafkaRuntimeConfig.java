@@ -1,4 +1,4 @@
-package nda.homework.config;
+package nda.homework.config.kafka;
 
 import nda.homework.outcome.EventOutcome;
 import org.apache.kafka.clients.admin.AdminClientConfig;
@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
+import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
@@ -93,10 +94,12 @@ public class EmbeddedKafkaRuntimeConfig {
      */
     @Bean(name = "kafkaListenerContainerFactory")
     public ConcurrentKafkaListenerContainerFactory<String, EventOutcome> kafkaListenerContainerFactory(
-            ConsumerFactory<String, EventOutcome> consumerFactory) {
+            ConsumerFactory<String, EventOutcome> consumerFactory,
+            CommonErrorHandler kafkaListenerErrorHandler) {
         ConcurrentKafkaListenerContainerFactory<String, EventOutcome> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
+        factory.setCommonErrorHandler(kafkaListenerErrorHandler);
         return factory;
     }
 }

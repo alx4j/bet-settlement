@@ -64,14 +64,40 @@ Expected response:
 
 ```http
 HTTP/1.1 202 Accepted
+Location: http://localhost:8084/api/event-outcomes/{submissionId}
 ```
 
 ```json
 {
-  "status": "ACCEPTED",
-  "eventId": "event-1"
+  "status": "PENDING",
+  "eventId": "event-1",
+  "submissionId": "{submissionId}"
 }
 ```
+
+Check the submission status:
+
+```bash
+curl -i http://localhost:8084/api/event-outcomes/{submissionId}
+```
+
+Example status response after the event outcome has been processed through the outcome flow:
+
+```json
+{
+  "status": "PROCESSED",
+  "eventId": "event-1",
+  "submissionId": "{submissionId}"
+}
+```
+
+### Why the API is designed this way
+
+This API intentionally uses `202 Accepted` with a `Location` header because the request only confirms that the outcome submission was accepted for asynchronous handling. The actual publish to Kafka and the downstream outcome processing happen later, so returning `200 OK` as if the work were already finished would be misleading.
+
+Status is tracked by `submissionId`, not by `eventId`. That is a deliberate tradeoff: `eventId` is the business identifier of the sports event, but `submissionId` is the technical identifier of one accepted API submission. This keeps the status resource unambiguous even if the same event outcome is submitted more than once.
+
+The status model is intentionally narrow: `PENDING`, `PROCESSED`, and `FAILED`. It is small enough to stay understandable and honest about what this service really knows. `PROCESSED` means the outcome moved through this service's outcome-processing flow up to settlement handoff. It does not claim that every downstream settlement side effect has already completed everywhere.
 
 Validation example:
 

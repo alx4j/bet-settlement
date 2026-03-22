@@ -1,6 +1,7 @@
 package nda.homework.api;
 
-import nda.homework.outcome.EventOutcomePublishException;
+import nda.homework.outcome.kafka.EventOutcomePublishException;
+import nda.homework.outcome.submission.EventOutcomeSubmissionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,20 @@ public class ApiExceptionHandler {
                         "publish_failed",
                         exception.getMessage(),
                         List.of("The event outcome was not accepted for asynchronous processing.")
+                ));
+    }
+
+    /**
+     * Maps unknown outcome submission lookups into a stable client-not-found error response.
+     */
+    @ExceptionHandler(EventOutcomeSubmissionNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleSubmissionNotFound(EventOutcomeSubmissionNotFoundException exception) {
+        log.warn("Unknown outcome submission was requested. submissionId={}", exception.submissionId());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiErrorResponse(
+                        "submission_not_found",
+                        "Submission not found",
+                        List.of("No outcome submission exists for id " + exception.submissionId())
                 ));
     }
 

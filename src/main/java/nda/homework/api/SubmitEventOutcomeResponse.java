@@ -1,13 +1,17 @@
 package nda.homework.api;
 
+import nda.homework.outcome.submission.EventOutcomeSubmissionStatus;
+
 /**
- * HTTP response for an accepted outcome submission.
+ * HTTP response for one outcome submission acceptance or status lookup.
  *
- * @param status  outcome submission status
- * @param eventId accepted event identifier
+ * @param status  current outcome submission status
+ * @param eventId submitted event identifier
+ * @param submissionId server-generated submission identifier
  */
 public record SubmitEventOutcomeResponse(
-        String status,
-        String eventId
+        EventOutcomeSubmissionStatus status,
+        String eventId,
+        String submissionId
 ) {
 }

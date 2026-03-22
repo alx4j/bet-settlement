@@ -1,4 +1,4 @@
-package nda.homework.jpa;
+package nda.homework.bet.persistence;
 
 import nda.homework.bet.BetState;
 import jakarta.persistence.*;
@@ -10,7 +10,7 @@ import java.math.BigDecimal;
  */
 @Entity
 @Table(name = "bets")
-public class BetJpaEntity {
+public class BetEntity {
     @Id
     @Column(name = "bet_id", nullable = false, length = 64)
     private String betId;
@@ -34,16 +34,16 @@ public class BetJpaEntity {
     @Column(name = "state", nullable = false, length = 16)
     private BetState state;
 
-    protected BetJpaEntity() {
+    protected BetEntity() {
     }
 
-    public BetJpaEntity(String betId,
-                        String userId,
-                        String eventId,
-                        String eventMarketId,
-                        String eventWinnerId,
-                        BigDecimal betAmount,
-                        BetState state) {
+    public BetEntity(String betId,
+                     String userId,
+                     String eventId,
+                     String eventMarketId,
+                     String eventWinnerId,
+                     BigDecimal betAmount,
+                     BetState state) {
         this.betId = betId;
         this.userId = userId;
         this.eventId = eventId;

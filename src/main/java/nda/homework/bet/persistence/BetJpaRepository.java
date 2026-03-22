@@ -1,4 +1,4 @@
-package nda.homework.jpa;
+package nda.homework.bet.persistence;
 
 import nda.homework.bet.BetState;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,18 +11,18 @@ import java.util.List;
 /**
  * Spring Data JPA access to persisted bets.
  */
-public interface BetJpaRepository extends JpaRepository<BetJpaEntity, String> {
+public interface BetJpaRepository extends JpaRepository<BetEntity, String> {
     /**
      * Returns bets for one event and state ordered by stable identifier.
      */
-    List<BetJpaEntity> findByEventIdAndStateOrderByBetIdAsc(String eventId, BetState state);
+    List<BetEntity> findByEventIdAndStateOrderByBetIdAsc(String eventId, BetState state);
 
     /**
      * Claims one bet when it is still unsettled.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
-            update BetJpaEntity bet
+            update BetEntity bet
             set bet.state = :targetState
             where bet.betId = :betId and bet.state = :expectedState
             """)
@@ -35,7 +35,7 @@ public interface BetJpaRepository extends JpaRepository<BetJpaEntity, String> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
-            update BetJpaEntity bet
+            update BetEntity bet
             set bet.state = :targetState
             where bet.betId = :betId and bet.state in :expectedStates
             """)

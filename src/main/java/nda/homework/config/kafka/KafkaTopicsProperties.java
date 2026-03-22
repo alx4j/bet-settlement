@@ -1,4 +1,4 @@
-package nda.homework.config;
+package nda.homework.config.kafka;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

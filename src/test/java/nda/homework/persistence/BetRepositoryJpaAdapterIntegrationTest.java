@@ -1,9 +1,11 @@
-package nda.homework.jpa;
+package nda.homework.persistence;
 
 import nda.homework.bet.Bet;
 import nda.homework.bet.BetRepository;
 import nda.homework.bet.BetSettlementResult;
 import nda.homework.bet.BetState;
+import nda.homework.bet.persistence.BetEntityMapperImpl;
+import nda.homework.bet.persistence.BetRepositoryJpaAdapter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

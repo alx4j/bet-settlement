@@ -1,12 +1,17 @@
 package nda.homework.api;
 
 import nda.homework.outcome.EventOutcome;
-import nda.homework.outcome.EventOutcomeSubmissionService;
+import nda.homework.outcome.submission.EventOutcomeSubmission;
+import nda.homework.outcome.submission.EventOutcomeSubmissionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 /**
  * HTTP entry point for completed sports event outcomes.
@@ -29,12 +34,29 @@ public class EventOutcomeApi {
      * Accepts a completed event outcome and publishes it to the settlement flow.
      */
     @PostMapping
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SubmitEventOutcomeResponse submitOutcome(@Valid @RequestBody SubmitEventOutcomeRequest request) {
+    public ResponseEntity<SubmitEventOutcomeResponse> submitOutcome(@Valid @RequestBody SubmitEventOutcomeRequest request) {
         EventOutcome eventOutcome = eventOutcomeRequestMapper.toEventOutcome(request);
-        eventOutcomeSubmissionService.publish(eventOutcome);
+        var submission = eventOutcomeSubmissionService.publish(eventOutcome);
         log.info("Accepted event outcome submission for asynchronous processing. eventId={}, eventName={}",
                 request.eventId(), request.eventName());
-        return new SubmitEventOutcomeResponse("ACCEPTED", request.eventId());
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{submissionId}")
+                .buildAndExpand(submission.submissionId())
+                .toUri();
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .location(location)
+                .body(mapToResponse(submission));
+    }
+
+    /**
+     * Returns current status and event id for a previously accepted outcome submission.
+     */
+    @GetMapping("/{submissionId}")
+    public SubmitEventOutcomeResponse getOutcomeStatus(@PathVariable String submissionId) {
+        return mapToResponse(eventOutcomeSubmissionService.getSubmission(submissionId));
+    }
+
+    private SubmitEventOutcomeResponse mapToResponse(EventOutcomeSubmission submission) {
+        return new SubmitEventOutcomeResponse(submission.status(), submission.eventId(), submission.submissionId());
     }
 }
